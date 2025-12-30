@@ -1,50 +1,291 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+同步影响报告
+===================
+版本变更: 1.0.0 → 1.1.0
+最后修改: 2025-12-19
 
-## Core Principles
+修改的原则:
+- 新增原则六：文档语言规范（中文强制要求）
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+新增章节:
+- 核心架构原则（6个原则 - 新增文档语言规范）
+- 开发标准
+- 功能开发工作流
+- 质量指标
+- 治理规则
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+删除章节: 无
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+模板审核状态:
+✅ spec-template.md - 与用户故事优先级和功能需求对齐
+✅ plan-template.md - 添加了宪法检查门控引用和中文要求
+✅ tasks-template.md - 与基于阶段的组织和用户故事独立性对齐
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+后续待办事项: 无 - 所有占位符已解决
+-->
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+# QTrade Python 全栈交易平台宪法
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## 核心原则
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### 一、分层架构（不可协商）
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+代码库必须通过明确定义的层次保持严格的关注点分离：
+- **模型层** (`backend/models/`)：仅包含数据库模式和ORM实体
+- **模式层** (`backend/schemas/`)：用于API契约的Pydantic验证模型
+- **服务层** (`backend/services/`)：业务逻辑实现
+- **API层** (`backend/api/v1/`)：HTTP路由和端点定义
+- **核心层** (`backend/core/`)：安全、认证、异常处理
+- **前端层** (`frontend/`)：Streamlit UI组件和页面
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**执行规则**:
+- API路由必须不包含业务逻辑（委托给服务层）
+- 服务层必须不直接处理HTTP请求/响应
+- 模型只定义结构，不包含业务规则
+- 每一层只依赖其下层（禁止循环依赖）
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+**理由**: 清晰的边界使得独立测试、并行开发、更容易调试成为可能，并防止意大利面条式代码。违反此原则会造成维护噩梦并阻碍可扩展性。
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### 二、契约优先的API设计
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+所有API端点必须在实现之前使用明确的Pydantic模式进行设计：
+- 在`backend/schemas/`中定义请求/响应模式
+- 在API边界强制执行验证
+- 版本化路由（`/api/v1/`、`/api/v2/`）以实现向后兼容
+- 使用适当HTTP状态码的标准化错误响应
+
+**理由**: 契约优先使前端/后端并行开发、可预测的测试和平滑的API演进成为可能。对契约的更改需要主版本升级并需要迁移计划。
+
+### 三、用户故事独立性（不可协商）
+
+每个用户故事必须独立地：
+- **可实现**: 可以在不完成其他故事的情况下构建
+- **可测试**: 具有明确的验收标准和测试路径
+- **可部署**: 作为独立的MVP交付用户价值
+
+**优先级系统**:
+- **P1**: 关键MVP功能 - 首先实现
+- **P2**: 重要增强功能 - 推迟到P1完成后
+- **P3**: 锦上添花的功能 - 最低优先级
+
+**理由**: 独立的故事使增量交付、并行团队协作、早期用户反馈和清晰的进度跟踪成为可能。故事之间的依赖违反此原则，必须通过更好的设计来消除。
+
+### 四、测试纪律（当要求测试时采用TDD）
+
+当规格说明中明确要求测试时，遵循严格的TDD：
+1. 首先编写测试（契约、集成、单元）
+2. 测试必须在实现前失败
+3. 实现以使测试通过（绿色）
+4. 在保持测试绿色的同时重构
+
+**测试级别**:
+- **契约测试** (`tests/contract/`)：API契约验证
+- **集成测试** (`tests/integration/`)：用户旅程端到端验证
+- **单元测试** (`tests/unit/`)：组件行为验证
+
+**重要**: 测试是可选的。仅在功能规格明确要求时才包含。
+
+**理由**: TDD确保我们构建指定的内容，防止回归，使自信重构成为可能，并充当活文档。
+
+### 五、配置外部化
+
+环境特定的值必须外部化，绝不硬编码：
+- 使用`.env`文件（在仓库中提供`.env.example`模板）
+- 通过`backend/app/config.py`使用pydantic设置加载
+- 密钥（API密钥、密码、令牌）绝不提交到git
+- 为开发/预发布/生产环境使用不同的配置
+
+**理由**: 硬编码配置会导致安全漏洞，阻止多环境部署，并违反十二要素应用原则。Docker和Kubernetes部署需要外部化配置。
+
+### 六、文档语言规范（不可协商）
+
+所有通过Speckit命令生成的文档必须使用中文：
+- 所有`spec.md`文档必须使用中文编写
+- 所有`plan.md`文档必须使用中文编写
+- 所有`tasks.md`文档必须使用中文编写
+- 所有`research.md`、`data-model.md`、`quickstart.md`等设计文档必须使用中文
+- 用户故事、功能需求、成功标准等所有描述性内容必须使用中文
+- 代码注释和文档字符串（docstrings）推荐使用中文
+
+**例外情况**:
+- 代码本身（变量名、函数名、类名）使用英文命名（遵循Python标准）
+- 技术术语可以保留英文原文，但需提供中文说明
+- Git提交信息可以使用英文（遵循约定式提交规范）
+
+**术语一致性规范**:
+- 技术术语（如API接口名、数据库字段名、配置参数）在所有文档中必须保持一致
+- 关键业务术语（如"信号"、"策略"、"回测"、"VIX指数"）定义后全文统一使用
+- 数据源名称使用官方名称：Tushare Pro（而非"Tushare"或"tushare"），AkShare（而非"akshare"）
+- 文档间术语互引时使用相同措辞，避免同义词混用（如"股票池"vs"候选股票"应统一为"候选股票"）
+
+**执行规则**:
+- `/speckit.specify`命令输出必须为中文
+- `/speckit.plan`命令输出必须为中文
+- `/speckit.tasks`命令输出必须为中文
+- `/speckit.clarify`问题和答案必须使用中文
+- 所有AI生成的文档、说明、建议必须使用中文
+
+**理由**: 统一的中文文档确保团队成员能够快速理解需求、设计和任务，减少沟通成本，提高协作效率。中文作为团队主要工作语言，使得文档更易于阅读、审查和维护。
+
+## 技术栈
+
+**不可变的核心技术栈**:
+- 后端: FastAPI（异步Python Web框架）
+- 数据库: MySQL（关系型数据）
+- 缓存: Redis（会话、性能）
+- 前端: Streamlit（快速UI开发）
+- 部署: Docker + Kubernetes
+- 依赖管理: Poetry或venv，配合`requirements.txt` + `pyproject.toml`
+
+**技术栈变更**: 需要主版本升级和全团队批准。必须记录迁移路径。
+
+## 开发标准
+
+### 项目结构
+
+标准目录布局（必须遵循）：
+
+```
+qtrade/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI应用入口
+│   │   ├── config.py            # 环境配置
+│   │   ├── dependencies.py      # 依赖注入设置
+│   │   └── database.py          # 数据库连接管理
+│   ├── models/                  # SQLAlchemy ORM模型
+│   ├── schemas/                 # Pydantic请求/响应模式
+│   ├── api/v1/                  # API v1路由
+│   ├── services/                # 业务逻辑层
+│   └── core/                    # 安全、认证、异常
+├── frontend/
+│   ├── app.py                   # Streamlit入口点
+│   ├── pages/                   # 页面组件
+│   ├── components/              # 可复用UI组件
+│   └── services/                # API客户端服务
+├── tests/
+│   ├── contract/
+│   ├── integration/
+│   └── unit/
+├── docs/                        # 项目文档
+├── .env.example                 # 环境变量模板
+├── docker-compose.yml           # 容器编排
+└── requirements.txt             # Python依赖
+```
+
+### 命名约定
+
+- **文件/模块**: `snake_case`（例如：`user_service.py`）
+- **类**: `PascalCase`（例如：`UserService`、`ProductModel`）
+- **函数/变量**: `snake_case`（例如：`get_user_by_id`）
+- **常量**: `UPPER_SNAKE_CASE`（例如：`MAX_RETRY_ATTEMPTS`）
+- **API路由**: `kebab-case`（例如：`/api/v1/user-profiles`）
+
+### 代码质量门控
+
+- **类型提示**: 所有函数签名都需要
+- **文档字符串**: 所有公共API使用Google风格
+- **代码检查**: Black（格式化）+ Flake8（风格）+ Mypy（类型检查）
+- **预提交**: 提交前所有检查必须通过
+
+### 安全要求
+
+- 密码: 通过bcrypt哈希（绝不使用明文）
+- 认证: JWT令牌或安全会话
+- 输入验证: 在API边界使用Pydantic模式
+- SQL注入: 通过SQLAlchemy ORM预防（禁止原始SQL）
+- XSS: 在Streamlit中输出转义
+- 密钥: 存储在环境变量中，绝不在代码中
+
+## 功能开发工作流
+
+### 阶段1: 规格说明（`spec.md`）
+
+创建规格说明，包含：
+- 用户场景并确定优先级（P1/P2/P3）
+- 功能需求（FR-XXX）
+- 成功标准（SC-XXX）
+- 边界情况和错误场景
+
+### 阶段2: 计划（`plan.md`）
+
+生成实施计划，包含：
+- 技术上下文（依赖、版本）
+- **宪法检查**: 针对所有原则进行验证
+- 项目结构决策
+- 复杂性跟踪（如果违规需要证明合理性）
+
+### 阶段3: 任务生成（`tasks.md`）
+
+分解为按依赖排序的任务：
+- **阶段1**: 设置（项目初始化）
+- **阶段2**: 基础（阻塞性基础设施）
+- **阶段3+**: 用户故事（P1 → P2 → P3）
+- **最终阶段**: 润色和跨切面关注点
+
+### 阶段4: 实现
+
+- 按优先级顺序实现（P1优先）
+- 每个用户故事独立可测试
+- 测试先于代码编写（如果要求测试）
+- 每个逻辑任务后提交
+
+## 质量指标
+
+### 代码质量目标
+
+- 测试覆盖率: 80%+（当要求测试时）
+- 类型提示覆盖率: 90%+
+- 代码检查合规性: 100%
+- 圈复杂度: 每个函数<10
+- 函数长度: <50行（服务层）
+
+### 架构合规性
+
+- 层违规: **零容忍**
+- 循环依赖: **零容忍**
+- 硬编码配置: **零容忍**
+- 原始SQL使用: **零容忍**（使用ORM）
+
+### 开发速度
+
+- 用户故事交付周期: 规格 → 部署 <2周
+- P1故事: 独立的MVP就绪
+- 并行开发: 多个P2/P3故事进行中
+- Bug修复SLA: 紧急<24小时，普通<1周
+
+## 治理
+
+### 宪法权威
+
+本宪法优先于所有其他开发实践和指南。在冲突时：
+1. 宪法原则优先
+2. 合理的违规记录在`plan.md`的复杂性跟踪中
+3. 重复的违规模式触发宪法修正审查
+
+### 修正流程
+
+1. 提出变更，附带清晰的理由和影响分析
+2. 针对现有功能和所有模板进行审查
+3. 版本升级：
+   - **主版本**: 向后不兼容的原则变更
+   - **次版本**: 新原则或扩展指南
+   - **补丁版本**: 澄清、错别字修复、措辞改进
+4. 更新依赖模板（spec、plan、tasks）
+5. 在同步影响报告中记录（位于本文件顶部）
+
+### 合规性验证
+
+- 所有`spec.md`文件针对原则进行检查
+- 所有`plan.md`文件包含宪法检查章节
+- 代码审查验证层分离和命名约定
+- CI/CD流水线强制执行代码检查和类型检查
+
+### 违规政策
+
+- **意外违规**: 在同一PR中立即修复
+- **合理违规**: 在计划复杂性跟踪中记录，附带更简单替代方案分析
+- **重复违规**: 触发团队审查和可能的宪法修正
+- **未记录违规**: PR被阻止，直到解决或证明合理
+
+**版本**: 1.1.0 | **批准日期**: 2025-12-18 | **最后修订**: 2025-12-19
